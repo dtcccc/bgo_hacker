@@ -31,6 +31,7 @@ def replace_svt_info(battle_info):
             svt["classPassive"]+=[991315]*10 #hp
             svt["classPassive"].append(990453) #wdgt
             svt["classPassive"].append(993507) #wsfy
+            svt["classPassive"].append(304550) #no sudden death
 
 def response(flow: http.HTTPFlow):
     if flow.request.method != "POST" or flow.response.status_code != 200:
