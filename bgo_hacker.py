@@ -1,6 +1,6 @@
 #usage: mitmdump -s bgo_hacker.py
 
-import base64, urllib, json
+import base64, urllib, json, logging
 from mitmproxy import http
 
 def replace_svt_info(battle_info):
@@ -33,15 +33,31 @@ def replace_svt_info(battle_info):
             svt["classPassive"].append(993507) #wsfy
             svt["classPassive"].append(304550) #no sudden death
 
+def probe_follower_list(jdata):
+    follower=jdata.get("cache",{}).get("updated",{}).get("userFollower")
+    if not follower:
+        return
+
+    for info in follower[0].get("followerInfo",()):
+        for idx,svt in enumerate(info.get("userSvtGrandHash",())):
+            equip1=svt.get("equipTarget1",{}).get("svtId")
+            equip3=svt.get("equipTarget3",{}).get("svtId")
+            if (equip1,equip3) in (("9407740","9403520"),("9403520","9407740")):
+                logging.info("[followerlist] userName=%s userSvtGrandHash[%d]",info.get("userName"),idx)
+
 def response(flow: http.HTTPFlow):
     if flow.request.method != "POST" or flow.response.status_code != 200:
         return
 
     key=flow.request.query.get("_key")
-    if key not in ["battlesetup","battleresume","warboardbattlesetup","warboardbattleresume"]:
+    if key not in ["battlesetup","battleresume","warboardbattlesetup","warboardbattleresume","followerlist"]:
         return
 
     jdata=json.loads(base64.b64decode(urllib.parse.unquote_to_bytes(flow.response.get_content())))
+    if key=="followerlist":
+        probe_follower_list(jdata)
+        return
+
     battle=jdata.get("cache",{}).get("replaced",{}).get("battle")
     if battle is None:
         return
